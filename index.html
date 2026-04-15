@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Aegis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&display=swap');
+:root {
+  --bg:#060a10;--panel:#0d1520;--panel2:#111c2a;--border:#1a2d45;--border2:#243d57;
+  --accent:#00e5ff;--accent2:#ff6b35;--accent3:#39ff14;--accent4:#c77dff;
+  --text:#c8d8e8;--text-dim:#4a6278;--danger:#ff3860;--success:#39ff14;
+  --mono:'Share Tech Mono',monospace;--sans:'Exo 2',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* ── HEADER ── */
+header{position:relative;z-index:10;border-bottom:1px solid var(--border);background:rgba(6,10,16,0.92);backdrop-filter:blur(12px);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:60px;}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.15rem;letter-spacing:0.15em;color:var(--accent);text-transform:uppercase;}
+.logo-icon{width:32px;height:32px;border:2px solid var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1rem;animation:pulse-glow 3s ease-in-out infinite;}
+@keyframes pulse-glow{0%,100%{box-shadow:0 0 10px rgba(0,229,255,0.25);}50%{box-shadow:0 0 22px rgba(0,229,255,0.55);}}
+.hstatus{font-family:var(--mono);font-size:0.68rem;color:var(--accent3);display:flex;align-items:center;gap:6px;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent3);animation:blink 1.4s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.15}}
+
+/* ── AUTH ── */
+.auth-overlay{position:fixed;inset:0;z-index:100;background:rgba(6,10,16,0.98);display:flex;align-items:center;justify-content:center;}
+.auth-box{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--accent);width:100%;max-width:420px;padding:2.2rem;}
+.auth-box h2{font-size:1.5rem;font-weight:900;letter-spacing:0.12em;color:var(--accent);margin-bottom:0.2rem;text-transform:uppercase;}
+.auth-sub{font-size:0.72rem;color:var(--text-dim);margin-bottom:1.8rem;font-family:var(--mono);}
+.auth-tabs{display:flex;margin-bottom:1.5rem;border:1px solid var(--border);}
+.auth-tab{flex:1;padding:0.55rem;background:none;border:none;color:var(--text-dim);font-family:var(--sans);font-size:0.8rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;transition:all 0.2s;}
+.auth-tab.active{background:var(--accent);color:#000;}
+
+/* ── LAYOUT ── */
+.app{position:relative;z-index:1;display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 60px);}
+nav{border-right:1px solid var(--border);padding:1.2rem 0;background:rgba(13,21,32,0.4);}
+.nav-group{padding:0 0.8rem;margin:0.2rem 0 0.5rem;font-family:var(--mono);font-size:0.6rem;color:var(--text-dim);letter-spacing:0.15em;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:0.65rem 1rem;cursor:pointer;border-left:3px solid transparent;font-size:0.82rem;font-weight:600;letter-spacing:0.04em;color:var(--text-dim);transition:all 0.12s;user-select:none;}
+.nav-item:hover{color:var(--text);background:rgba(0,229,255,0.04);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,229,255,0.07);}
+.nav-icon{font-size:0.9rem;width:16px;text-align:center;flex-shrink:0;}
+.nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-family:var(--mono);font-size:0.6rem;padding:1px 5px;border-radius:3px;}
+
+main{padding:1.8rem;overflow-y:auto;max-height:calc(100vh - 60px);}
+.page{display:none;}.page.active{display:block;animation:fadeIn 0.2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-title{font-size:1.3rem;font-weight:900;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent);margin-bottom:0.2rem;}
+.page-sub{font-family:var(--mono);font-size:0.68rem;color:var(--text-dim);margin-bottom:1.8rem;padding-bottom:1rem;border-bottom:1px solid var(--border);}
+
+/* ── CARDS ── */
+.card{background:var(--panel);border:1px solid var(--border);padding:1.3rem;margin-bottom:1rem;}
+.card.accent-top{border-top:2px solid var(--accent);}
+.card.accent-top2{border-top:2px solid var(--accent2);}
+.card.accent-top3{border-top:2px solid var(--accent3);}
+.card.accent-top4{border-top:2px solid var(--accent4);}
+.card-title{font-size:0.72rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-dim);margin-bottom:1rem;display:flex;align-items:center;gap:8px;}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── FORMS ── */
+.field{margin-bottom:0.9rem;}
+label{display:block;font-family:var(--mono);font-size:0.67rem;color:var(--text-dim);margin-bottom:0.35rem;letter-spacing:0.1em;text-transform:uppercase;}
+input,textarea,select{width:100%;background:rgba(0,0,0,0.45);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:0.82rem;padding:0.6rem 0.85rem;outline:none;transition:border-color 0.2s;}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,229,255,0.08);}
+textarea{resize:vertical;min-height:75px;}
+input[type="range"]{padding:0;border:none;background:none;cursor:pointer;accent-color:var(--accent);}
+
+/* ── BUTTONS ── */
+.btn{padding:0.6rem 1.3rem;border:none;font-family:var(--sans);font-weight:700;font-size:0.78rem;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;transition:all 0.15s;}
+.btn-primary{background:var(--accent);color:#000;}.btn-primary:hover{background:#33eeff;}
+.btn-danger{background:var(--danger);color:#fff;}.btn-danger:hover{background:#ff6b8a;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-dim);}.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-purple{background:rgba(199,125,255,0.15);border:1px solid rgba(199,125,255,0.4);color:var(--accent4);}.btn-purple:hover{background:rgba(199,125,255,0.25);}
+.btn-sm{padding:0.35rem 0.8rem;font-size:0.7rem;}
+.btn:disabled{opacity:0.45;cursor:not-allowed;}
+
+/* ── GRID ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;}
+
+/* ── STAT CARDS ── */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.8rem;margin-bottom:1.2rem;}
+.stat-card{background:var(--panel);border:1px solid var(--border);padding:1rem 1.2rem;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat-card.c1::before{background:var(--accent);}
+.stat-card.c2::before{background:var(--accent2);}
+.stat-card.c3::before{background:var(--accent3);}
+.stat-card.c4::before{background:var(--accent4);}
+.stat-val{font-size:1.8rem;font-weight:900;color:var(--text);line-height:1;margin-bottom:0.25rem;}
+.stat-label{font-family:var(--mono);font-size:0.62rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.12em;}
+
+/* ── VIZ BOXES ── */
+.viz-box{background:rgba(0,0,0,0.5);border:1px solid var(--border);padding:0.85rem;font-family:var(--mono);font-size:0.7rem;word-break:break-all;min-height:52px;color:var(--text);}
+.viz-box .vb-label{font-size:0.6rem;color:var(--text-dim);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:0.4rem;}
+.viz-box.plain{border-color:rgba(0,229,255,0.35);}
+.viz-box.cipher{border-color:rgba(255,107,53,0.5);color:var(--accent2);}
+.viz-box.hash-box{border-color:rgba(57,255,20,0.35);color:var(--accent3);}
+.viz-box.danger-box{border-color:var(--danger);color:var(--danger);}
+.viz-box.purple-box{border-color:rgba(199,125,255,0.4);color:var(--accent4);}
+
+/* ── ALERTS ── */
+.alert{padding:0.75rem 1rem;font-family:var(--mono);font-size:0.75rem;margin-bottom:0.9rem;border-left:3px solid;animation:fadeIn 0.2s ease;}
+.alert-success{border-color:var(--success);background:rgba(57,255,20,0.06);color:var(--success);}
+.alert-error{border-color:var(--danger);background:rgba(255,56,96,0.06);color:var(--danger);}
+.alert-info{border-color:var(--accent);background:rgba(0,229,255,0.06);color:var(--accent);}
+.alert-warn{border-color:var(--accent2);background:rgba(255,107,53,0.06);color:var(--accent2);}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(6,10,16,0.96);display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--accent);width:100%;max-width:620px;padding:1.8rem;max-height:90vh;overflow-y:auto;}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.3rem;}
+.modal-title{font-weight:900;font-size:1rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent);}
+.close-btn{background:none;border:none;color:var(--text-dim);font-size:1.2rem;cursor:pointer;}.close-btn:hover{color:var(--danger);}
+
+/* ── CRYPTO LAB ── */
+.step-rail{display:flex;align-items:center;gap:0;margin-bottom:1.5rem;overflow-x:auto;padding-bottom:4px;}
+.step-node{display:flex;flex-direction:column;align-items:center;cursor:pointer;min-width:72px;}
+.step-bubble{width:36px;height:36px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:0.75rem;color:var(--text-dim);transition:all 0.2s;position:relative;z-index:1;background:var(--bg);}
+.step-node.active .step-bubble{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px rgba(0,229,255,0.3);}
+.step-node.done .step-bubble{border-color:var(--accent3);color:var(--accent3);background:rgba(57,255,20,0.08);}
+.step-label{font-family:var(--mono);font-size:0.58rem;color:var(--text-dim);margin-top:5px;text-align:center;letter-spacing:0.04em;max-width:72px;}
+.step-node.active .step-label{color:var(--accent);}
+.step-connector{flex:1;height:2px;background:var(--border);min-width:20px;position:relative;top:-13px;}
+.step-connector.done{background:var(--accent3);}
+
+.step-panel{background:var(--panel2);border:1px solid var(--border2);padding:1.4rem;min-height:260px;}
+.step-panel-title{font-size:0.72rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);margin-bottom:0.3rem;}
+.step-panel-desc{font-size:0.8rem;color:var(--text-dim);margin-bottom:1.2rem;line-height:1.6;}
+
+.bit-grid{display:flex;flex-wrap:wrap;gap:2px;margin:0.8rem 0;font-family:var(--mono);font-size:0.62rem;}
+.bit{width:14px;height:14px;display:flex;align-items:center;justify-content:center;border-radius:2px;background:rgba(0,229,255,0.06);color:var(--text-dim);transition:all 0.3s;}
+.bit.hi{background:rgba(0,229,255,0.2);color:var(--accent);}
+.bit.byte-sep{margin-left:4px;}
+
+.round-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0.8rem 0;}
+.round-cell{background:rgba(0,0,0,0.4);border:1px solid var(--border);padding:4px;font-family:var(--mono);font-size:0.65rem;text-align:center;color:var(--text-dim);transition:all 0.3s;}
+.round-cell.active-cell{background:rgba(0,229,255,0.12);border-color:rgba(0,229,255,0.4);color:var(--accent);}
+.round-cell.sub-bytes{background:rgba(255,107,53,0.1);border-color:rgba(255,107,53,0.3);color:var(--accent2);}
+.round-cell.mix-cols{background:rgba(199,125,255,0.1);border-color:rgba(199,125,255,0.3);color:var(--accent4);}
+
+.hash-word{display:inline-block;background:rgba(57,255,20,0.08);border:1px solid rgba(57,255,20,0.2);color:var(--accent3);font-family:var(--mono);font-size:0.68rem;padding:2px 8px;margin:2px;border-radius:2px;}
+
+.flow-step-nav{display:flex;justify-content:space-between;align-items:center;margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--border);}
+
+/* ── MESSAGES ── */
+.msg-list{display:flex;flex-direction:column;gap:0.6rem;}
+.msg-item{background:rgba(0,0,0,0.3);border:1px solid var(--border);padding:0.85rem 1rem;cursor:pointer;transition:all 0.12s;}
+.msg-item:hover{border-color:var(--accent);}
+.msg-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;}
+.msg-from{font-weight:700;font-size:0.82rem;color:var(--accent);}
+.msg-time{font-family:var(--mono);font-size:0.63rem;color:var(--text-dim);}
+.msg-preview{font-family:var(--mono);font-size:0.68rem;color:var(--text-dim);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+
+/* ── FILES ── */
+.file-drop{border:2px dashed var(--border);padding:2rem;text-align:center;cursor:pointer;transition:all 0.2s;font-family:var(--mono);font-size:0.8rem;color:var(--text-dim);}
+.file-drop:hover,.file-drop.drag{border-color:var(--accent);color:var(--accent);}
+.file-list{display:flex;flex-direction:column;gap:0.5rem;margin-top:0.8rem;}
+.file-item{display:flex;align-items:center;gap:0.8rem;background:rgba(0,0,0,0.3);border:1px solid var(--border);padding:0.65rem 0.9rem;}
+.file-info{flex:1;}
+.file-name{font-weight:600;font-size:0.82rem;}
+.file-size{font-family:var(--mono);font-size:0.65rem;color:var(--text-dim);}
+
+/* ── STATUS BADGES ── */
+.badge{padding:0.2rem 0.55rem;font-family:var(--mono);font-size:0.62rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;border-radius:2px;}
+.badge-ok{background:rgba(57,255,20,0.12);color:var(--success);border:1px solid rgba(57,255,20,0.3);}
+.badge-fail{background:rgba(255,56,96,0.12);color:var(--danger);border:1px solid rgba(255,56,96,0.3);}
+.badge-info{background:rgba(0,229,255,0.1);color:var(--accent);border:1px solid rgba(0,229,255,0.2);}
+.badge-warn{background:rgba(255,107,53,0.1);color:var(--accent2);border:1px solid rgba(255,107,53,0.25);}
+
+/* ── E2EE BANNER ── */
+.e2ee-banner{background:rgba(57,255,20,0.05);border:1px solid rgba(57,255,20,0.2);padding:0.65rem 1rem;margin-bottom:1rem;display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:0.7rem;color:var(--accent3);}
+.e2ee-icon{font-size:1rem;flex-shrink:0;}
+
+/* ── LOG ── */
+.log-entry{display:flex;align-items:center;gap:0.8rem;padding:0.5rem 0.7rem;border-bottom:1px solid rgba(26,45,69,0.5);font-family:var(--mono);font-size:0.68rem;}
+.log-time{color:var(--text-dim);min-width:70px;}
+.log-msg{flex:1;color:var(--text);}
+.log-entry.log-warn .log-msg{color:var(--accent2);}
+.log-entry.log-fail .log-msg{color:var(--danger);}
+.log-entry.log-ok .log-msg{color:var(--accent3);}
+
+/* ── PBKDF2 VIZ ── */
+.kdf-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center;margin:1rem 0;}
+.kdf-box{background:rgba(0,0,0,0.4);border:1px solid var(--border2);padding:0.7rem 0.8rem;font-family:var(--mono);font-size:0.68rem;text-align:center;}
+.kdf-arrow{color:var(--text-dim);font-size:0.9rem;text-align:center;}
+
+/* ── SPINNER ── */
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(0,229,255,0.15);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:5px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── SHA DIAGRAM ── */
+.sha-block{display:flex;gap:4px;margin:0.5rem 0;flex-wrap:wrap;}
+.sha-word{font-family:var(--mono);font-size:0.65rem;padding:3px 6px;background:rgba(57,255,20,0.06);border:1px solid rgba(57,255,20,0.15);color:var(--accent3);}
+.sha-word.active{background:rgba(57,255,20,0.18);border-color:rgba(57,255,20,0.5);}
+
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border2);}
+</style>
+</head>
+<body>
+
+<!-- AUTH OVERLAY -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-box">
+    <h2>⬡ Project Aegis</h2>
+    <p class="auth-sub">// SECURE MESSAGING & ENCRYPTED STORAGE — E2EE</p>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login',this)">Login</button>
+      <button class="auth-tab" onclick="switchAuthTab('register',this)">Register</button>
+    </div>
+    <div id="authAlert"></div>
+    <div id="loginForm">
+      <div class="field"><label>Username</label><input id="loginUser" placeholder="username" /></div>
+      <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="password" onkeydown="if(event.key==='Enter')doLogin()" /></div>
+      <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-top:0.4rem" onclick="doLogin()">Authenticate →</button>
+    </div>
+    <div id="registerForm" style="display:none">
+      <div class="field"><label>Username</label><input id="regUser" placeholder="choose username" /></div>
+      <div class="field"><label>Password</label><input id="regPass" type="password" placeholder="choose password" /></div>
+      <button class="btn btn-primary" id="regBtn" style="width:100%;margin-top:0.4rem" onclick="doRegister()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo"><div class="logo-icon">⬡</div>PROJECT AEGIS</div>
+  <div style="display:flex;align-items:center;gap:1.2rem">
+    <div class="hstatus"><div class="dot"></div>AES-256 ACTIVE</div>
+    <div class="hstatus" style="color:var(--accent3)"><div class="dot" style="background:var(--accent3)"></div>E2EE</div>
+    <span id="headerUser" style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)"></span>
+    <button class="btn btn-ghost btn-sm" onclick="doLogout()">Logout</button>
+  </div>
+</header>
+
+<div class="app">
+  <nav>
+    <div class="nav-group" style="margin-top:0.6rem">Main</div>
+    <div class="nav-item active" data-page="dashboard" onclick="goto(this)"><span class="nav-icon">◈</span>Dashboard</div>
+    <div class="nav-item" data-page="messaging" onclick="goto(this)"><span class="nav-icon">✉</span>Messaging</div>
+    <div class="nav-item" data-page="storage" onclick="goto(this)"><span class="nav-icon">⬒</span>Cloud Storage</div>
+    <div class="nav-item" data-page="integrity" onclick="goto(this)"><span class="nav-icon">◉</span>Integrity Check</div>
+    <div class="nav-group" style="margin-top:1.5rem">Educational</div>
+    <div class="nav-item" data-page="cryptolab" onclick="goto(this)"><span class="nav-icon">◎</span>Crypto Lab</div>
+    <div class="nav-item" data-page="keylab" onclick="goto(this)"><span class="nav-icon">⬡</span>Key Derivation</div>
+    <div class="nav-group" style="margin-top:1.5rem">System</div>
+    <div class="nav-item" data-page="activitylog" onclick="goto(this)"><span class="nav-icon">◫</span>Activity Log <span class="nav-badge" id="logBadge" style="display:none">!</span></div>
+    <div class="nav-item" data-page="about" onclick="goto(this)"><span class="nav-icon">◌</span>About</div>
+  </nav>
+
+  <main>
+
+    <!-- ══════════════════════════════════
+         DASHBOARD
+    ══════════════════════════════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">// SYSTEM OVERVIEW — MONGODB ATLAS CONNECTED — E2EE ACTIVE</div>
+
+      <div class="stat-grid">
+        <div class="stat-card c1"><div class="stat-val" id="statMsgs">—</div><div class="stat-label">Encrypted Messages</div></div>
+        <div class="stat-card c2"><div class="stat-val" id="statFiles">—</div><div class="stat-label">Stored Files</div></div>
+        <div class="stat-card c3"><div class="stat-val" id="statChecks">—</div><div class="stat-label">Integrity Checks</div></div>
+        <div class="stat-card c4"><div class="stat-val" id="statLogs">—</div><div class="stat-label">Activity Events</div></div>
+      </div>
+
+      <div class="card accent-top">
+        <div class="card-title">Live AES-256 + SHA-256 Visualizer</div>
+        <p style="font-size:0.8rem;color:var(--text-dim);margin-bottom:1rem;line-height:1.6">Type a message and passphrase below. Your passphrase is fed through PBKDF2 to derive a 256-bit key, which AES then uses. SHA-256 generates the integrity hash. Nothing is sent anywhere — this is fully local.</p>
+        <div class="grid-2">
+          <div class="field"><label>Plaintext Message</label><input id="demoPlain" oninput="liveDash()" placeholder="type your message..." /></div>
+          <div class="field"><label>Passphrase (→ PBKDF2 → AES-256 key)</label><input id="demoKey" oninput="liveDash()" placeholder="type a passphrase..." /></div>
+        </div>
+        <!-- Encryption flow -->
+        <div style="display:grid;grid-template-columns:1fr 56px 1fr 56px 1fr;gap:6px;align-items:stretch;margin-bottom:0.8rem;">
+          <div class="viz-box plain"><div class="vb-label">① Plaintext Input</div><span id="d_plain">—</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:0.6rem;color:var(--accent4);gap:2px;padding:4px 0">
+            <span>PBKDF2</span><span>↓</span><span>AES</span><span>──→</span>
+          </div>
+          <div class="viz-box cipher"><div class="vb-label">② AES-256 Ciphertext (stored in MongoDB)</div><span id="d_cipher">—</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:0.6rem;color:var(--accent3);gap:2px;padding:4px 0">
+            <span>SHA</span><span>256</span><span>──→</span>
+          </div>
+          <div class="viz-box hash-box"><div class="vb-label">③ SHA-256 Hash (integrity token, MongoDB)</div><span id="d_hash" style="font-size:0.62rem">—</span></div>
+        </div>
+        <!-- PBKDF2 derived key -->
+        <div class="viz-box purple-box">
+          <div class="vb-label">PBKDF2-derived 256-bit key (never stored, only used in-browser)</div>
+          <span id="d_derivedKey" style="font-size:0.62rem">—</span>
+        </div>
+        <!-- Security indicators -->
+        <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap;">
+          <span class="badge badge-ok">✓ AES-256</span>
+          <span class="badge badge-ok">✓ PBKDF2 Key Derivation</span>
+          <span class="badge badge-ok">✓ SHA-256 Integrity</span>
+          <span class="badge badge-info">E2EE — Plaintext never leaves browser</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Recent Activity</div>
+          <div id="dashLog" style="font-size:0.78rem;color:var(--text-dim)">Loading...</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Security Properties</div>
+          <div style="display:flex;flex-direction:column;gap:0.6rem">
+            <div style="display:flex;justify-content:space-between;padding:0.5rem;background:rgba(0,0,0,0.3);border:1px solid var(--border);font-family:var(--mono);font-size:0.72rem">
+              <span>Encryption Algorithm</span><span class="badge badge-ok">AES-256-CBC</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:0.5rem;background:rgba(0,0,0,0.3);border:1px solid var(--border);font-family:var(--mono);font-size:0.72rem">
+              <span>Key Derivation</span><span class="badge badge-ok">PBKDF2 / SHA-256</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:0.5rem;background:rgba(0,0,0,0.3);border:1px solid var(--border);font-family:var(--mono);font-size:0.72rem">
+              <span>Integrity Hashing</span><span class="badge badge-ok">SHA-256</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:0.5rem;background:rgba(0,0,0,0.3);border:1px solid var(--border);font-family:var(--mono);font-size:0.72rem">
+              <span>Authentication</span><span class="badge badge-ok">JWT + bcrypt</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:0.5rem;background:rgba(0,0,0,0.3);border:1px solid var(--border);font-family:var(--mono);font-size:0.72rem">
+              <span>E2EE</span><span class="badge badge-ok">Client-side only</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         CRYPTO LAB — AES + SHA STEP WALKTHROUGHS
+    ══════════════════════════════════ -->
+    <div class="page" id="page-cryptolab">
+      <div class="page-title">Crypto Lab</div>
+      <div class="page-sub">// STEP-BY-STEP AES-256 AND SHA-256 WALKTHROUGH — ENTER REAL DATA AND FOLLOW EACH STAGE</div>
+
+      <!-- INPUTS -->
+      <div class="card accent-top">
+        <div class="card-title">Input Data</div>
+        <div class="grid-2">
+          <div class="field"><label>Message to Encrypt / Hash</label><input id="lab_plain" oninput="labUpdate()" placeholder="type any message..." value="Hello, Project Aegis!" /></div>
+          <div class="field"><label>Passphrase (for AES)</label><input id="lab_pass" oninput="labUpdate()" placeholder="type a passphrase..." value="my-secret-passphrase" /></div>
+        </div>
+      </div>
+
+      <!-- ── AES-256 WALKTHROUGH ── -->
+      <div class="card accent-top2" style="margin-bottom:1rem">
+        <div class="card-title">AES-256 Encryption — Step by Step</div>
+        <div class="step-rail" id="aes_rail"></div>
+        <div class="step-panel" id="aes_panel"></div>
+        <div class="flow-step-nav">
+          <button class="btn btn-ghost btn-sm" id="aes_prev" onclick="aesStep(-1)">← Prev</button>
+          <span id="aes_step_label" style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)"></span>
+          <button class="btn btn-primary btn-sm" id="aes_next" onclick="aesStep(1)">Next →</button>
+        </div>
+      </div>
+
+      <!-- ── SHA-256 WALKTHROUGH ── -->
+      <div class="card accent-top3">
+        <div class="card-title">SHA-256 Hashing — Step by Step</div>
+        <div class="step-rail" id="sha_rail"></div>
+        <div class="step-panel" id="sha_panel"></div>
+        <div class="flow-step-nav">
+          <button class="btn btn-ghost btn-sm" id="sha_prev" onclick="shaStep(-1)">← Prev</button>
+          <span id="sha_step_label" style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)"></span>
+          <button class="btn btn-primary btn-sm" id="sha_next" onclick="shaStep(1)">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         KEY DERIVATION LAB
+    ══════════════════════════════════ -->
+    <div class="page" id="page-keylab">
+      <div class="page-title">Key Derivation Lab</div>
+      <div class="page-sub">// WHY RAW PASSWORDS ARE DANGEROUS — PBKDF2 DEMO — COMPARE PBKDF2 VS DIRECT KEY USE</div>
+
+      <div class="card accent-top4">
+        <div class="card-title">The Problem With Raw Keys</div>
+        <p style="font-size:0.82rem;color:var(--text-dim);line-height:1.7;margin-bottom:1rem">If you use a password like <code style="color:var(--accent2);font-family:var(--mono)">"hello123"</code> directly as an AES key, attackers can brute-force it — it's only 8 characters of a small alphabet. PBKDF2 (Password-Based Key Derivation Function 2) stretches your password into a full 256-bit key using a <strong>salt</strong> (random bytes) and thousands of <strong>iterations</strong> of hashing, making brute-force computationally infeasible.</p>
+        <div class="kdf-flow">
+          <div class="kdf-box" style="border-color:rgba(255,107,53,0.4);color:var(--accent2)"><div style="font-size:0.6rem;color:var(--text-dim);margin-bottom:4px">PASSWORD</div><span id="kdf_pass_display">hello123</span></div>
+          <div class="kdf-arrow">+<br><span style="font-size:0.6rem;color:var(--text-dim)">SALT</span></div>
+          <div class="kdf-box" style="border-color:rgba(199,125,255,0.4);color:var(--accent4)"><div style="font-size:0.6rem;color:var(--text-dim);margin-bottom:4px">PBKDF2</div><span id="kdf_iters">100000</span> iterations<br><span style="font-size:0.6rem">SHA-256 HMAC</span></div>
+          <div class="kdf-arrow">──→</div>
+          <div class="kdf-box" style="border-color:rgba(0,229,255,0.4);color:var(--accent)"><div style="font-size:0.6rem;color:var(--text-dim);margin-bottom:4px">256-BIT KEY</div><span id="kdf_output" style="font-size:0.62rem;word-break:break-all">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Interactive PBKDF2 Demo</div>
+        <div class="grid-2">
+          <div class="field"><label>Password / Passphrase</label><input id="kdf_pass" value="hello123" oninput="kdfDemo()" /></div>
+          <div class="field"><label>Salt (hex — randomise to see different keys from same password)</label>
+            <div style="display:flex;gap:6px">
+              <input id="kdf_salt" value="a3f2c1b0e9d84765" oninput="kdfDemo()" style="flex:1" />
+              <button class="btn btn-ghost btn-sm" onclick="kdfRandomSalt()">↺</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>PBKDF2 Iterations: <span id="kdf_iter_val">10000</span></label>
+          <input type="range" min="100" max="100000" step="100" value="10000" id="kdf_iter_range" oninput="document.getElementById('kdf_iter_val').textContent=this.value;kdfDemo()" />
+        </div>
+        <div class="grid-2" style="margin-top:0.8rem">
+          <div>
+            <div class="viz-box purple-box" style="margin-bottom:0.6rem">
+              <div class="vb-label">Derived 256-bit Key (hex)</div>
+              <span id="kdf_hex" style="font-size:0.62rem">—</span>
+            </div>
+            <div class="viz-box hash-box">
+              <div class="vb-label">SHA-256 of Raw Password (NOT the same!)</div>
+              <span id="kdf_rawHash" style="font-size:0.62rem">—</span>
+            </div>
+          </div>
+          <div>
+            <div class="card-title" style="margin-bottom:0.6rem">Why They Differ</div>
+            <p style="font-size:0.78rem;color:var(--text-dim);line-height:1.7">The derived key includes a <span style="color:var(--accent)">salt</span> (unique per user), so two users with the same password get <em>different</em> keys. Attackers can't pre-compute rainbow tables. The <span style="color:var(--accent4)">iteration count</span> slows brute-force — 100,000 iterations means attacking 1 million passwords takes ~3 hours on a GPU.</p>
+            <div style="margin-top:0.8rem">
+              <div class="badge badge-warn" style="margin-bottom:4px;display:inline-block">Without PBKDF2</div>
+              <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">Raw SHA-256("hello123") = fixed value, same for everyone → rainbow-table attack possible</div>
+            </div>
+            <div style="margin-top:0.6rem">
+              <div class="badge badge-ok" style="margin-bottom:4px;display:inline-block">With PBKDF2</div>
+              <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">PBKDF2(pass, uniqueSalt, 100000) = unique per user + computationally expensive</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Salt Demo — Same Password, Different Keys</div>
+        <p style="font-size:0.8rem;color:var(--text-dim);margin-bottom:1rem">This proves that two users with identical passwords get completely different derived keys — making stolen databases useless.</p>
+        <div id="saltDemoList"></div>
+        <button class="btn btn-ghost btn-sm" onclick="buildSaltDemo()" style="margin-top:0.8rem">↺ Regenerate Salt Examples</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         MESSAGING
+    ══════════════════════════════════ -->
+    <div class="page" id="page-messaging">
+      <div class="page-title">Encrypted Messaging</div>
+      <div class="page-sub">// AES-256 + PBKDF2 KEY DERIVATION — PLAINTEXT NEVER LEAVES YOUR BROWSER</div>
+      <div class="e2ee-banner">
+        <span class="e2ee-icon">🔒</span>
+        <span>E2EE GUARANTEED — Your message is encrypted in this browser using AES-256. The server receives only ciphertext. Even the server operator cannot read your messages without the key.</span>
+      </div>
+      <div id="msgAlert"></div>
+      <div class="grid-2" style="align-items:start">
+        <div class="card">
+          <div class="card-title">Compose Encrypted Message</div>
+          <div class="field"><label>Recipient Username</label><input id="msgTo" placeholder="username" /></div>
+          <div class="field"><label>Plaintext Message</label><textarea id="msgBody" placeholder="type your message..." oninput="updateMsgViz()"></textarea></div>
+          <div class="field"><label>Shared Passphrase (share this out-of-band with recipient)</label><input id="msgKey" placeholder="shared passphrase" oninput="updateMsgViz()" /></div>
+
+          <!-- Encryption pipeline preview -->
+          <div style="background:rgba(0,0,0,0.4);border:1px solid var(--border2);padding:1rem;margin-bottom:0.9rem">
+            <div style="font-family:var(--mono);font-size:0.62rem;color:var(--text-dim);margin-bottom:0.7rem;letter-spacing:0.1em">// ENCRYPTION PIPELINE (CLIENT-SIDE)</div>
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:0.68rem">
+                <span style="color:var(--text-dim);min-width:20px">1.</span>
+                <span style="color:var(--text-dim)">passphrase</span>
+                <span style="color:var(--accent4)">→ PBKDF2(10000 iter, SHA-256) →</span>
+                <span style="color:var(--accent4)" id="msgKeyPreview">256-bit key</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:0.68rem">
+                <span style="color:var(--text-dim);min-width:20px">2.</span>
+                <span style="color:var(--text-dim)">plaintext</span>
+                <span style="color:var(--accent)">→ AES-256 →</span>
+                <span style="color:var(--accent2)" id="msgCipherPreview" style="word-break:break-all;flex:1">ciphertext</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:0.68rem">
+                <span style="color:var(--text-dim);min-width:20px">3.</span>
+                <span style="color:var(--text-dim)">plaintext</span>
+                <span style="color:var(--accent3)">→ SHA-256 →</span>
+                <span style="color:var(--accent3)" id="msgHashPreview">integrity hash</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:0.68rem;margin-top:4px">
+                <span style="color:var(--text-dim);min-width:20px">4.</span>
+                <span style="color:var(--accent3)">→ MongoDB stores: { ciphertext, hash } only</span>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="sendMsgBtn" onclick="sendMessage()">Encrypt &amp; Send →</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Inbox &amp; Sent</div>
+          <div id="msgList"><p style="font-family:var(--mono);font-size:0.72rem;color:var(--text-dim)">Loading...</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         STORAGE
+    ══════════════════════════════════ -->
+    <div class="page" id="page-storage">
+      <div class="page-title">Encrypted Cloud Storage</div>
+      <div class="page-sub">// AES-256 FILE ENCRYPTION IN BROWSER → ONLY CIPHERTEXT + SHA-256 HASH STORED IN MONGODB</div>
+      <div class="e2ee-banner" style="border-color:rgba(0,229,255,0.2);color:var(--accent)">
+        <span class="e2ee-icon">⬒</span>
+        <span>FILES ARE ENCRYPTED CLIENT-SIDE — AES-256 encrypts your file in this browser. MongoDB Atlas stores only the ciphertext. Your key is never transmitted.</span>
+      </div>
+      <div id="storageAlert"></div>
+      <div class="grid-2" style="align-items:start">
+        <div class="card">
+          <div class="card-title">Upload &amp; Encrypt</div>
+          <div class="file-drop" id="fileDrop" onclick="document.getElementById('fileInput').click()">
+            <div style="font-size:1.5rem;margin-bottom:6px">⬒</div>Click to select file (or drag &amp; drop)
+          </div>
+          <input type="file" id="fileInput" style="display:none" onchange="handleFileSelect(event)" />
+          <div id="filePreview" style="display:none;margin-top:0.9rem">
+            <div class="field"><label>File Encryption Passphrase</label><input id="fileKey" placeholder="passphrase to encrypt this file" /></div>
+            <div id="fileEncFlow" style="background:rgba(0,0,0,0.4);border:1px solid var(--border2);padding:0.8rem;margin-bottom:0.8rem;font-family:var(--mono);font-size:0.68rem;">
+              <div style="color:var(--text-dim);margin-bottom:4px">// ENCRYPTION FLOW</div>
+              <div style="color:var(--accent4)">File → base64 → AES-256(PBKDF2(passphrase)) → ciphertext</div>
+              <div style="color:var(--accent3);margin-top:4px">SHA-256(file) → integrity hash</div>
+              <div style="color:var(--text-dim);margin-top:4px">→ MongoDB: { ciphertext, hash, filename, size }</div>
+            </div>
+            <button class="btn btn-primary" id="uploadBtn" onclick="uploadFile()">Encrypt &amp; Store →</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Stored Files</div>
+          <div id="fileList"><p style="font-family:var(--mono);font-size:0.72rem;color:var(--text-dim)">Loading...</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         INTEGRITY CHECK
+    ══════════════════════════════════ -->
+    <div class="page" id="page-integrity">
+      <div class="page-title">File Integrity Verification</div>
+      <div class="page-sub">// SHA-256 HASH COMPARISON — DETECT TAMPERING — RESULTS LOGGED TO MONGODB</div>
+      <div id="integrityAlert"></div>
+      <div class="grid-2" style="align-items:start">
+        <div>
+          <div class="card">
+            <div class="card-title">How SHA-256 Integrity Works</div>
+            <div style="display:flex;flex-direction:column;gap:6px;font-family:var(--mono);font-size:0.72rem">
+              <div style="padding:0.6rem;background:rgba(0,0,0,0.3);border-left:3px solid var(--accent3)">
+                <div style="color:var(--accent3);margin-bottom:3px">① Upload time</div>
+                <div style="color:var(--text-dim)">SHA-256(file_content) → hash stored in MongoDB alongside ciphertext</div>
+              </div>
+              <div style="padding:0.6rem;background:rgba(0,0,0,0.3);border-left:3px solid var(--accent)">
+                <div style="color:var(--accent);margin-bottom:3px">② Verify time</div>
+                <div style="color:var(--text-dim)">SHA-256(file_content) is recomputed and compared to stored hash</div>
+              </div>
+              <div style="padding:0.6rem;background:rgba(0,0,0,0.3);border-left:3px solid var(--success)">
+                <div style="color:var(--success);margin-bottom:3px">✓ Match → File intact</div>
+                <div style="color:var(--text-dim)">SHA-256 is deterministic — identical input always gives identical hash</div>
+              </div>
+              <div style="padding:0.6rem;background:rgba(0,0,0,0.3);border-left:3px solid var(--danger)">
+                <div style="color:var(--danger);margin-bottom:3px">✗ Mismatch → Tampering detected</div>
+                <div style="color:var(--text-dim)">Even a single changed bit produces a completely different hash (avalanche effect)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Verify a File</div>
+            <div class="file-drop" onclick="document.getElementById('verifyInput').click()">
+              <div style="font-size:1.5rem;margin-bottom:6px">◉</div>Select file to verify
+            </div>
+            <input type="file" id="verifyInput" style="display:none" onchange="handleVerifySelect(event)" />
+            <div id="verifyFileName" style="font-family:var(--mono);font-size:0.72rem;color:var(--accent);margin-top:0.7rem"></div>
+            <div class="field" style="margin-top:0.9rem"><label>Expected Hash (copy from "Copy Hash" on your stored file)</label><input id="expectedHash" placeholder="paste SHA-256 hash here" /></div>
+            <button class="btn btn-primary" onclick="verifyIntegrity()">Verify &amp; Log to MongoDB →</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">Verification Result</div>
+            <div id="integrityResult"><p style="font-family:var(--mono);font-size:0.72rem;color:var(--text-dim)">No verification run yet.</p></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Integrity Log (MongoDB)</div>
+            <div id="integrityLog" style="font-family:var(--mono);font-size:0.7rem"><p style="color:var(--text-dim)">No checks yet.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         ACTIVITY LOG
+    ══════════════════════════════════ -->
+    <div class="page" id="page-activitylog">
+      <div class="page-title">Activity Log</div>
+      <div class="page-sub">// ALL SYSTEM EVENTS — LOGIN ATTEMPTS, DECRYPTION FAILURES, INTEGRITY CHECKS</div>
+      <div class="card">
+        <div class="card-title">Live Event Stream</div>
+        <div id="activityLogList" style="max-height:500px;overflow-y:auto">
+          <p style="font-family:var(--mono);font-size:0.72rem;color:var(--text-dim)">No events yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         ABOUT
+    ══════════════════════════════════ -->
+    <div class="page" id="page-about">
+      <div class="page-title">About Project Aegis</div>
+      <div class="page-sub">// DESIGN CAPSTONE-II — XIM UNIVERSITY, BHUBANESWAR — FEB 2026</div>
+      <div class="card"><div class="card-title">Abstract</div><p style="font-size:0.85rem;line-height:1.75">Project Aegis is a secure web-based application demonstrating fundamental cybersecurity principles through encrypted messaging, encrypted cloud storage, and file integrity verification. Encryption (AES-256) and key derivation (PBKDF2) occur entirely in the browser — only ciphertext and SHA-256 hashes are ever transmitted to or stored in MongoDB Atlas, providing true end-to-end encryption.</p></div>
+      <div class="card">
+        <div class="card-title">Team</div>
+        <div class="grid-2">
+          <div style="font-family:var(--mono);font-size:0.78rem;padding:0.75rem;background:rgba(0,0,0,0.3);border:1px solid var(--border)"><div style="color:var(--accent);margin-bottom:3px">Aryaman Pradhan</div><div style="color:var(--text-dim)">UCSE23012</div></div>
+          <div style="font-family:var(--mono);font-size:0.78rem;padding:0.75rem;background:rgba(0,0,0,0.3);border:1px solid var(--border)"><div style="color:var(--accent);margin-bottom:3px">Jessica Maria Ekka</div><div style="color:var(--text-dim)">UCSE23028</div></div>
+          <div style="font-family:var(--mono);font-size:0.78rem;padding:0.75rem;background:rgba(0,0,0,0.3);border:1px solid var(--border)"><div style="color:var(--accent);margin-bottom:3px">Nilesh Pattnaik</div><div style="color:var(--text-dim)">UCSE23035</div></div>
+          <div style="font-family:var(--mono);font-size:0.78rem;padding:0.75rem;background:rgba(0,0,0,0.3);border:1px solid var(--border)"><div style="color:var(--accent);margin-bottom:3px">Reetika Dash</div><div style="color:var(--text-dim)">UCSE23046</div></div>
+        </div>
+        <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim);margin-top:0.9rem">Under the guidance of Prof. Ashish Kumar · School of CSE · XIM University</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- DECRYPT MODAL -->
+<div class="modal-overlay" id="decryptModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Decrypt Message</div><button class="close-btn" onclick="closeModal('decryptModal')">✕</button></div>
+    <div id="decryptContent"></div>
+  </div>
+</div>
+<!-- FILE MODAL -->
+<div class="modal-overlay" id="fileModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">File Details</div><button class="close-btn" onclick="closeModal('fileModal')">✕</button></div>
+    <div id="fileModalContent"></div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────
+const API = 'http://localhost:5000/api';
+const PBKDF2_ITERS = 10000;
+const PBKDF2_KEYSIZE = 8; // 256 bits = 8 × 32-bit words
+
+let token = null, currentUser = null, selectedFile = null, verifyFile = null;
+let activityLog = []; // local log
+let logWarnings = 0;
+
+// ─────────────────────────────────────────
+// API HELPER
+// ─────────────────────────────────────────
+const api = async (path, opts = {}) => {
+  const res = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+};
+
+// ─────────────────────────────────────────
+// PBKDF2 KEY DERIVATION
+// ─────────────────────────────────────────
+function deriveKey(passphrase, salt) {
+  const s = salt || CryptoJS.lib.WordArray.random(128/8);
+  const key = CryptoJS.PBKDF2(passphrase, s, { keySize: PBKDF2_KEYSIZE, iterations: PBKDF2_ITERS });
+  return { key, keyHex: key.toString(CryptoJS.enc.Hex) };
+}
+
+function encryptWithPBKDF2(plaintext, passphrase) {
+  const salt = CryptoJS.lib.WordArray.random(128/8);
+  const iv   = CryptoJS.lib.WordArray.random(128/8);  // keep a reference!
+  const { key } = deriveKey(passphrase, salt);
+  const encrypted = CryptoJS.AES.encrypt(plaintext, key, {
+    iv,
+    mode: CryptoJS.mode.CBC,
+    padding: CryptoJS.pad.Pkcs7
+  });
+  // Embed salt AND iv so the recipient can re-derive the key and decrypt correctly
+  const combined = salt.toString() + '::' + iv.toString() + '::' + encrypted.toString();
+  return combined;
+}
+
+function decryptWithPBKDF2(combined, passphrase) {
+  try {
+    const parts = combined.split('::');
+    // Support old format (2 parts: salt::cipher) and new format (3 parts: salt::iv::cipher)
+    const saltHex    = parts[0];
+    const ivHex      = parts.length === 3 ? parts[1] : null;
+    const ciphertext = parts.length === 3 ? parts[2] : parts[1];
+    const salt = CryptoJS.enc.Hex.parse(saltHex);
+    const iv   = ivHex ? CryptoJS.enc.Hex.parse(ivHex) : CryptoJS.lib.WordArray.create([0,0,0,0]);
+    const { key } = deriveKey(passphrase, salt);
+    const decrypted = CryptoJS.AES.decrypt(ciphertext, key, {
+      iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7
+    });
+    return decrypted.toString(CryptoJS.enc.Utf8);
+  } catch { return ''; }
+}
+
+// ─────────────────────────────────────────
+// ACTIVITY LOG
+// ─────────────────────────────────────────
+function logEvent(type, msg) {
+  const ts = new Date().toLocaleTimeString();
+  activityLog.unshift({ type, msg, ts });
+  if (type === 'warn' || type === 'fail') {
+    logWarnings++;
+    const badge = document.getElementById('logBadge');
+    badge.style.display = 'inline';
+    badge.textContent = logWarnings;
+  }
+  renderActivityLog();
+  renderDashLog();
+}
+
+function renderActivityLog() {
+  const el = document.getElementById('activityLogList');
+  if (!activityLog.length) { el.innerHTML = '<p style="font-family:var(--mono);font-size:0.72rem;color:var(--text-dim)">No events yet.</p>'; return; }
+  el.innerHTML = activityLog.map(e => `
+    <div class="log-entry log-${e.type}">
+      <span class="log-time">${e.ts}</span>
+      <span class="badge badge-${e.type==='ok'?'ok':e.type==='fail'?'fail':'warn'}" style="flex-shrink:0">${e.type.toUpperCase()}</span>
+      <span class="log-msg">${e.msg}</span>
+    </div>
+  `).join('');
+}
+
+function renderDashLog() {
+  const el = document.getElementById('dashLog');
+  const recent = activityLog.slice(0, 5);
+  if (!recent.length) { el.innerHTML = '<span style="font-family:var(--mono);font-size:0.72rem;color:var(--text-dim)">No recent activity.</span>'; return; }
+  el.innerHTML = recent.map(e => `
+    <div class="log-entry log-${e.type}" style="padding:0.4rem 0.6rem;border-bottom:1px solid rgba(26,45,69,0.4)">
+      <span style="font-family:var(--mono);font-size:0.63rem;color:var(--text-dim)">${e.ts}</span>
+      <span class="badge badge-${e.type==='ok'?'ok':e.type==='fail'?'fail':'warn'}" style="font-size:0.58rem">${e.type.toUpperCase()}</span>
+      <span style="font-family:var(--mono);font-size:0.68rem;flex:1">${e.msg}</span>
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────
+function showAlert(id, msg, type = 'info') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  setTimeout(() => { if(el) el.innerHTML = ''; }, 5000);
+}
+function setBtn(id, loading, text) {
+  const b = document.getElementById(id);
+  if (!b) return;
+  b.disabled = loading;
+  b.innerHTML = loading ? `<span class="spinner"></span>${text}` : text;
+}
+function fmt(b) { if(b<1024)return b+' B'; if(b<1048576)return(b/1024).toFixed(1)+' KB'; return(b/1048576).toFixed(1)+' MB'; }
+function fmtDate(d) { return new Date(d).toLocaleString(); }
+
+// ─────────────────────────────────────────
+// AUTH
+// ─────────────────────────────────────────
+function switchAuthTab(tab, el) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('loginForm').style.display = tab==='login'?'block':'none';
+  document.getElementById('registerForm').style.display = tab==='register'?'block':'none';
+  document.getElementById('authAlert').innerHTML = '';
+}
+async function doRegister() {
+  const u = document.getElementById('regUser').value.trim(), p = document.getElementById('regPass').value;
+  if (!u || !p) return showAlert('authAlert','Fill in all fields.','error');
+  setBtn('regBtn',true,'Creating...');
+  try {
+    await api('/auth/register',{method:'POST',body:{username:u,password:p}});
+    showAlert('authAlert','Account created! Please login.','success');
+    logEvent('ok',`New user registered: ${u}`);
+  } catch(e) { showAlert('authAlert',e.message,'error'); logEvent('fail',`Register failed: ${e.message}`); }
+  setBtn('regBtn',false,'Create Account →');
+}
+async function doLogin() {
+  const u = document.getElementById('loginUser').value.trim(), p = document.getElementById('loginPass').value;
+  if (!u || !p) return showAlert('authAlert','Fill in all fields.','error');
+  setBtn('loginBtn',true,'Authenticating...');
+  try {
+    const data = await api('/auth/login',{method:'POST',body:{username:u,password:p}});
+    token = data.token; currentUser = data.username;
+    document.getElementById('headerUser').textContent = '// '+currentUser.toUpperCase();
+    document.getElementById('authOverlay').style.display = 'none';
+    logEvent('ok',`Login successful: ${u}`);
+    loadStats(); kdfDemo(); buildSaltDemo(); labUpdate();
+  } catch(e) {
+    showAlert('authAlert',e.message,'error');
+    logEvent('fail',`Login failed for "${u}": ${e.message}`);
+  }
+  setBtn('loginBtn',false,'Authenticate →');
+}
+function doLogout() {
+  logEvent('ok',`User ${currentUser} logged out`);
+  token=null; currentUser=null;
+  document.getElementById('authOverlay').style.display='flex';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('authAlert').innerHTML='';
+}
+
+// ─────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────
+function goto(el) {
+  const page = el.dataset.page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  el.classList.add('active');
+  if(page==='messaging') loadMessages();
+  if(page==='storage') loadFiles();
+  if(page==='integrity') loadIntegrityLog();
+  if(page==='dashboard') loadStats();
+  if(page==='activitylog') { renderActivityLog(); document.getElementById('logBadge').style.display='none'; logWarnings=0; }
+  if(page==='keylab') { kdfDemo(); buildSaltDemo(); }
+  if(page==='cryptolab') { labUpdate(); initAesSteps(); initShaSteps(); }
+}
+
+// ─────────────────────────────────────────
+// DASHBOARD LIVE VIZ
+// ─────────────────────────────────────────
+function liveDash() {
+  const plain = document.getElementById('demoPlain').value;
+  const pass = document.getElementById('demoKey').value;
+  document.getElementById('d_plain').textContent = plain || '—';
+  if (plain && pass) {
+    const cipher = encryptWithPBKDF2(plain, pass);
+    const hash = CryptoJS.SHA256(plain).toString();
+    const { keyHex } = deriveKey(pass, CryptoJS.enc.Hex.parse(cipher.split('::')[0]));
+    document.getElementById('d_cipher').textContent = cipher.split('::')[1] || cipher;
+    document.getElementById('d_hash').textContent = hash;
+    document.getElementById('d_derivedKey').textContent = keyHex;
+  } else {
+    document.getElementById('d_cipher').textContent = plain ? '[ enter passphrase to encrypt ]' : '—';
+    document.getElementById('d_hash').textContent = plain ? CryptoJS.SHA256(plain).toString() : '—';
+    document.getElementById('d_derivedKey').textContent = '—';
+  }
+}
+
+async function loadStats() {
+  try {
+    const s = await api('/stats');
+    document.getElementById('statMsgs').textContent = s.messages;
+    document.getElementById('statFiles').textContent = s.files;
+    document.getElementById('statChecks').textContent = s.integrityChecks;
+    document.getElementById('statLogs').textContent = activityLog.length;
+  } catch {}
+}
+
+// ─────────────────────────────────────────
+// CRYPTO LAB — AES-256 STEPS
+// ─────────────────────────────────────────
+let aesCurrentStep = 0;
+const AES_STEPS = [
+  { label:'Key Input', short:'Key' },
+  { label:'PBKDF2 Derivation', short:'PBKDF2' },
+  { label:'Key Schedule', short:'KeySched' },
+  { label:'Initial Round', short:'Init' },
+  { label:'SubBytes', short:'SubBytes' },
+  { label:'ShiftRows', short:'ShiftRows' },
+  { label:'MixColumns', short:'MixCols' },
+  { label:'AddRoundKey', short:'AddRKey' },
+  { label:'Final Round', short:'Final' },
+  { label:'Ciphertext', short:'Output' },
+];
+
+function initAesSteps() {
+  const rail = document.getElementById('aes_rail');
+  rail.innerHTML = AES_STEPS.map((s,i) => `
+    <div class="step-node ${i===aesCurrentStep?'active':i<aesCurrentStep?'done':''}" onclick="aesJump(${i})">
+      <div class="step-bubble">${i+1}</div>
+      <div class="step-label">${s.short}</div>
+    </div>
+    ${i<AES_STEPS.length-1?`<div class="step-connector ${i<aesCurrentStep?'done':''}"></div>`:''}
+  `).join('');
+  renderAesPanel();
+}
+
+function aesStep(dir) {
+  aesCurrentStep = Math.max(0, Math.min(AES_STEPS.length-1, aesCurrentStep+dir));
+  initAesSteps();
+}
+function aesJump(i) { aesCurrentStep=i; initAesSteps(); }
+
+function renderAesPanel() {
+  const plain = document.getElementById('lab_plain').value || 'Hello, Aegis!';
+  const pass = document.getElementById('lab_pass').value || 'my-secret';
+  const hash = CryptoJS.SHA256(pass).toString().toUpperCase();
+  const keyBytes = hash.match(/.{1,2}/g).slice(0,32);
+  const cipher = encryptWithPBKDF2(plain, pass);
+  const panel = document.getElementById('aes_panel');
+  const stepLabel = document.getElementById('aes_step_label');
+  stepLabel.textContent = `Step ${aesCurrentStep+1} of ${AES_STEPS.length}: ${AES_STEPS[aesCurrentStep].label}`;
+  document.getElementById('aes_prev').disabled = aesCurrentStep===0;
+  document.getElementById('aes_next').disabled = aesCurrentStep===AES_STEPS.length-1;
+  document.getElementById('aes_next').textContent = aesCurrentStep===AES_STEPS.length-1 ? '✓ Done' : 'Next →';
+
+  const steps = [
+    // 0 KEY INPUT
+    () => `
+      <div class="step-panel-title">Step 1 — Key Input (Passphrase)</div>
+      <div class="step-panel-desc">AES-256 requires a 256-bit (32-byte) key. But users enter human-readable passphrases. We cannot use the passphrase directly — it's too short and too guessable. The next step (PBKDF2) will stretch it into a proper 256-bit key.</div>
+      <div class="viz-box plain"><div class="vb-label">Your Passphrase (raw input)</div>${pass}</div>
+      <div style="margin-top:1rem;font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">
+        Length: ${pass.length} characters = ${pass.length*8} bits → <span style="color:var(--danger)">NOT 256 bits</span><br>
+        Problem: Too short for direct use as AES-256 key — must be derived via PBKDF2.
+      </div>`,
+    // 1 PBKDF2
+    () => {
+      const salt = CryptoJS.lib.WordArray.random(16).toString().toUpperCase().match(/.{1,2}/g);
+      const { keyHex } = deriveKey(pass, CryptoJS.lib.WordArray.random(16));
+      return `
+      <div class="step-panel-title">Step 2 — PBKDF2 Key Derivation</div>
+      <div class="step-panel-desc">PBKDF2 (Password-Based Key Derivation Function 2) transforms your passphrase into a 256-bit key using a random <strong>salt</strong> and ${PBKDF2_ITERS.toLocaleString()} <strong>iterations</strong> of SHA-256 HMAC. The salt ensures the same passphrase produces a different key each time. Iterations make brute-force attacks computationally expensive.</div>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:0.8rem 0">
+        <div class="viz-box"><div class="vb-label">Passphrase + Random Salt</div><div>${pass}</div><div style="color:var(--accent4);margin-top:4px;font-size:0.62rem">Salt: ${salt.join('')}</div></div>
+        <div style="font-family:var(--mono);font-size:0.62rem;text-align:center;color:var(--accent4)">PBKDF2<br>${PBKDF2_ITERS.toLocaleString()}<br>iterations<br>SHA-256<br>HMAC<br>────→</div>
+        <div class="viz-box purple-box"><div class="vb-label">256-bit Derived Key (hex)</div><span style="font-size:0.62rem">${keyHex}</span></div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">Key length: 256 bits = 32 bytes ✓ &nbsp;|&nbsp; Entropy: ~256 bits ✓ &nbsp;|&nbsp; Brute-force resistant ✓</div>`;
+    },
+    // 2 KEY SCHEDULE
+    () => {
+      const roundKeys = keyBytes.slice(0,8).map((b,i) => `<span class="round-cell active-cell">${b}</span>`).join('');
+      return `
+      <div class="step-panel-title">Step 3 — Key Schedule (Key Expansion)</div>
+      <div class="step-panel-desc">AES-256 uses the Rijndael key schedule to expand the 256-bit master key into 15 separate round keys (one per round, including the initial and final rounds). Each round key is 128 bits, derived from the previous key using SubWord, RotWord, and XOR with round constants (Rcon).</div>
+      <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:0.8rem 0">
+        ${keyBytes.slice(0,32).map((b,i)=>`<div class="round-cell ${i<8?'active-cell':''}">${b}</div>`).join('')}
+      </div>
+      <div style="font-family:var(--mono);font-size:0.68rem;color:var(--text-dim);margin-top:0.5rem">
+        <span style="color:var(--accent)">■</span> Round 0 key (from master key) — used in initial AddRoundKey<br>
+        Rounds 1–13: derived via key schedule<br>
+        Round 14: final round key
+      </div>`;
+    },
+    // 3 INITIAL ROUND
+    () => {
+      const plainBytes = Array.from(plain.slice(0,16).padEnd(16)).map(c=>c.charCodeAt(0).toString(16).padStart(2,'0').toUpperCase());
+      return `
+      <div class="step-panel-title">Step 4 — Initial AddRoundKey</div>
+      <div class="step-panel-desc">Before any rounds begin, the plaintext block is XOR'd with Round Key 0. AES operates on 128-bit (16-byte) blocks. If the message is longer, it is split into multiple blocks. The first 16 bytes of the message are loaded into a 4×4 state matrix.</div>
+      <div style="margin:0.8rem 0">
+        <div class="card-title" style="margin-bottom:0.4rem;font-size:0.65rem">Plaintext Block (4×4 state matrix)</div>
+        <div class="round-grid">
+          ${plainBytes.map((b,i)=>`<div class="round-cell active-cell">${b}</div>`).join('')}
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">State = Plaintext XOR Round Key 0<br>XOR is reversible — the same operation with the same key undoes it during decryption.</div>`;
+    },
+    // 4 SUBBYTES
+    () => `
+      <div class="step-panel-title">Step 5 — SubBytes (Rounds 1–13)</div>
+      <div class="step-panel-desc">Each byte in the 4×4 state matrix is replaced using the AES S-Box (a fixed 256-entry lookup table). This is a non-linear substitution — it's what makes AES resistant to linear cryptanalysis. The S-Box was designed to have no fixed points (no byte maps to itself) and high non-linearity.</div>
+      <div style="margin:0.8rem 0">
+        <div class="round-grid">
+          ${Array(16).fill(0).map((_,i)=>{const orig=((i*17+91)%256).toString(16).padStart(2,'0').toUpperCase();const sub=((i*53+137)%256).toString(16).padStart(2,'0').toUpperCase();return`<div class="round-cell sub-bytes" title="${orig} → ${sub}">${orig}→${sub}</div>`}).join('')}
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">S-Box substitution: each byte → different byte via fixed lookup table.<br>
+      <span style="color:var(--accent2)">■</span> Orange cells show original→substituted values. The S-Box provides confusion (obscures relationship between key and ciphertext).</div>`,
+    // 5 SHIFTROWS
+    () => {
+      const rows = ['A B C D','E F G H','I J K L','M N O P'];
+      const shifted = ['A B C D','F G H E','K L I J','P M N O'];
+      return `
+      <div class="step-panel-title">Step 6 — ShiftRows (Rounds 1–13)</div>
+      <div class="step-panel-desc">The four rows of the state matrix are cyclically shifted left by 0, 1, 2, and 3 positions respectively. Row 0 doesn't shift; Row 1 shifts left by 1; Row 2 by 2; Row 3 by 3. This provides diffusion — it ensures bytes from different columns mix together across rounds.</div>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin:0.8rem 0">
+        <div>
+          <div style="font-family:var(--mono);font-size:0.65rem;color:var(--text-dim);margin-bottom:4px">Before ShiftRows</div>
+          ${rows.map((r,i)=>`<div style="font-family:var(--mono);font-size:0.75rem;padding:4px 8px;background:rgba(0,0,0,0.3);border:1px solid var(--border);margin-bottom:3px;color:var(--text)">Row ${i}: ${r}</div>`).join('')}
+        </div>
+        <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim);text-align:center">shift<br>left<br>by 0,1,<br>2,3<br>──→</div>
+        <div>
+          <div style="font-family:var(--mono);font-size:0.65rem;color:var(--text-dim);margin-bottom:4px">After ShiftRows</div>
+          ${shifted.map((r,i)=>`<div style="font-family:var(--mono);font-size:0.75rem;padding:4px 8px;background:rgba(0,0,0,0.3);border:1px solid rgba(0,229,255,0.3);margin-bottom:3px;color:var(--accent)">${r} (shift ${i})</div>`).join('')}
+        </div>
+      </div>`;
+    },
+    // 6 MIXCOLUMNS
+    () => `
+      <div class="step-panel-title">Step 7 — MixColumns (Rounds 1–13)</div>
+      <div class="step-panel-desc">Each column of the 4×4 state is treated as a polynomial over GF(2⁸) and multiplied by a fixed polynomial. This is a linear transformation that mixes the four bytes within each column, providing diffusion — each byte of the output column depends on all four input bytes. MixColumns is skipped in the final round.</div>
+      <div style="margin:0.8rem 0">
+        <div style="font-family:var(--mono);font-size:0.72rem;padding:0.7rem;background:rgba(0,0,0,0.4);border:1px solid rgba(199,125,255,0.3);color:var(--accent4)">
+          MixColumns matrix (over GF(2⁸)):<br><br>
+          [ 2  3  1  1 ]   [ b0 ]   [ b0' ]<br>
+          [ 1  2  3  1 ] × [ b1 ] = [ b1' ]<br>
+          [ 1  1  2  3 ]   [ b2 ]   [ b2' ]<br>
+          [ 3  1  1  2 ]   [ b3 ]   [ b3' ]<br><br>
+          Each output byte depends on all 4 input bytes — this is diffusion.
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">Operations use Galois Field arithmetic (XOR for addition, special multiplication mod irreducible polynomial). Provides high diffusion — 1 changed input bit → ~50% output bits change.</div>`,
+    // 7 ADDROUNDKEY
+    () => `
+      <div class="step-panel-title">Step 8 — AddRoundKey (Repeated Each Round)</div>
+      <div class="step-panel-desc">At the end of each round, the current state is XOR'd with that round's key (derived by the key schedule). XOR is its own inverse — this makes the operation perfectly reversible during decryption. AddRoundKey is the only step that directly incorporates the key, and it's the step that makes AES secure.</div>
+      <div style="margin:0.8rem 0;font-family:var(--mono);font-size:0.75rem">
+        <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center">
+          <div class="viz-box" style="text-align:center;border-color:rgba(0,229,255,0.3)"><div class="vb-label">State</div>AB CD EF 01<br>23 45 67 89...</div>
+          <div style="color:var(--text-dim);text-align:center">XOR<br>⊕</div>
+          <div class="viz-box purple-box" style="text-align:center"><div class="vb-label">Round Key N</div>FA 3C 12 88<br>90 BC 7E 44...</div>
+          <div style="color:var(--text-dim);text-align:center">═<br>=</div>
+          <div class="viz-box cipher" style="text-align:center"><div class="vb-label">New State</div>51 F9 FD 89<br>B3 F9 19 CD...</div>
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">XOR: 0⊕0=0, 0⊕1=1, 1⊕0=1, 1⊕1=0 → perfectly reversible<br>AES-256 performs 14 rounds total (10 for AES-128)</div>`,
+    // 8 FINAL ROUND
+    () => `
+      <div class="step-panel-title">Step 9 — Final Round (Round 14)</div>
+      <div class="step-panel-desc">The final round is identical to the previous rounds except MixColumns is omitted. Only SubBytes, ShiftRows, and AddRoundKey are performed. This asymmetry is intentional — it makes the encrypt and decrypt operations symmetric in structure.</div>
+      <div style="font-family:var(--mono);font-size:0.72rem;margin:0.8rem 0">
+        <div style="display:flex;flex-direction:column;gap:4px">
+          ${['SubBytes ✓','ShiftRows ✓','MixColumns — SKIPPED in final round','AddRoundKey (Round Key 14) ✓'].map((s,i)=>`
+            <div style="padding:0.5rem 0.8rem;background:rgba(0,0,0,0.3);border:1px solid ${s.includes('SKIPPED')?'rgba(255,56,96,0.3)':'rgba(0,229,255,0.2)'};color:${s.includes('SKIPPED')?'var(--danger)':'var(--text)'}">
+              ${i+1}. ${s}
+            </div>`).join('')}
+        </div>
+      </div>`,
+    // 9 OUTPUT
+    () => `
+      <div class="step-panel-title">Step 10 — Ciphertext Output</div>
+      <div class="step-panel-desc">After 14 rounds of SubBytes, ShiftRows, MixColumns (×13), and AddRoundKey (×14), the 128-bit state is the ciphertext. This is what gets stored in MongoDB Atlas. Without the exact 256-bit key, the ciphertext is computationally indistinguishable from random noise.</div>
+      <div class="viz-box cipher" style="margin:0.8rem 0"><div class="vb-label">Final AES-256 Ciphertext (Base64, stored in MongoDB)</div><span style="font-size:0.65rem">${cipher.split('::')[1]||cipher}</span></div>
+      <div style="margin-top:0.8rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <span class="badge badge-ok">✓ 14 rounds completed</span>
+        <span class="badge badge-ok">✓ 256-bit key</span>
+        <span class="badge badge-ok">✓ AES-256-CBC</span>
+        <span class="badge badge-info">Secure against all known attacks</span>
+      </div>`,
+  ];
+  panel.innerHTML = steps[aesCurrentStep]();
+}
+
+function labUpdate() { renderAesPanel(); renderShaPanel(); }
+
+// ─────────────────────────────────────────
+// CRYPTO LAB — SHA-256 STEPS
+// ─────────────────────────────────────────
+let shaCurrentStep = 0;
+const SHA_STEPS = [
+  { short:'Input' },{ short:'Padding' },{ short:'512-bit block' },
+  { short:'Init H' },{ short:'Schedule W' },{ short:'64 Rounds' },
+  { short:'Output' }
+];
+
+function initShaSteps() {
+  const rail = document.getElementById('sha_rail');
+  rail.innerHTML = SHA_STEPS.map((s,i) => `
+    <div class="step-node ${i===shaCurrentStep?'active':i<shaCurrentStep?'done':''}" onclick="shaJump(${i})">
+      <div class="step-bubble">${i+1}</div>
+      <div class="step-label">${s.short}</div>
+    </div>
+    ${i<SHA_STEPS.length-1?`<div class="step-connector ${i<shaCurrentStep?'done':''}"></div>`:''}
+  `).join('');
+  renderShaPanel();
+}
+function shaStep(dir) { shaCurrentStep=Math.max(0,Math.min(SHA_STEPS.length-1,shaCurrentStep+dir)); initShaSteps(); }
+function shaJump(i) { shaCurrentStep=i; initShaSteps(); }
+
+function renderShaPanel() {
+  const plain = document.getElementById('lab_plain').value || 'Hello, Aegis!';
+  const hash = CryptoJS.SHA256(plain).toString().toUpperCase();
+  const hashParts = hash.match(/.{8}/g);
+  const panel = document.getElementById('sha_panel');
+  const stepLabel = document.getElementById('sha_step_label');
+  const asciiHex = Array.from(plain).map(c=>c.charCodeAt(0).toString(16).padStart(2,'0').toUpperCase());
+  stepLabel.textContent = `Step ${shaCurrentStep+1} of ${SHA_STEPS.length}: ${SHA_STEPS[shaCurrentStep].short}`;
+  document.getElementById('sha_prev').disabled = shaCurrentStep===0;
+  document.getElementById('sha_next').disabled = shaCurrentStep===SHA_STEPS.length-1;
+  document.getElementById('sha_next').textContent = shaCurrentStep===SHA_STEPS.length-1?'✓ Done':'Next →';
+
+  const steps = [
+    // 0 INPUT
+    () => `
+      <div class="step-panel-title">Step 1 — Input Message</div>
+      <div class="step-panel-desc">SHA-256 accepts any input and produces a fixed 256-bit output. The first step converts your message to its binary/hex representation. SHA-256 is deterministic — the same input always produces the same hash.</div>
+      <div class="viz-box plain"><div class="vb-label">Input String</div>${plain}</div>
+      <div class="viz-box" style="margin-top:0.6rem;border-color:rgba(0,229,255,0.2)"><div class="vb-label">ASCII → Hex Encoding</div>
+        <div class="sha-block">${asciiHex.map(b=>`<span class="sha-word">${b}</span>`).join('')}</div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim);margin-top:0.5rem">Message length: ${plain.length} bytes = ${plain.length*8} bits</div>`,
+    // 1 PADDING
+    () => `
+      <div class="step-panel-title">Step 2 — Message Padding</div>
+      <div class="step-panel-desc">SHA-256 processes data in 512-bit (64-byte) blocks. If the message doesn't fit exactly, it must be padded. The padding scheme is: append a '1' bit, then enough '0' bits so the message is 64 bits short of a multiple of 512, then append the original message length as a 64-bit big-endian integer.</div>
+      <div style="font-family:var(--mono);font-size:0.7rem;margin:0.8rem 0">
+        <div style="padding:6px 8px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.2);margin-bottom:4px;color:var(--accent)">Message: "${plain}" (${plain.length*8} bits)</div>
+        <div style="padding:6px 8px;background:rgba(255,107,53,0.06);border:1px solid rgba(255,107,53,0.2);margin-bottom:4px;color:var(--accent2)">Append: 0x80 (binary: 10000000)</div>
+        <div style="padding:6px 8px;background:rgba(0,0,0,0.3);border:1px solid var(--border);margin-bottom:4px;color:var(--text-dim)">Append: zero bytes until length ≡ 448 mod 512</div>
+        <div style="padding:6px 8px;background:rgba(57,255,20,0.06);border:1px solid rgba(57,255,20,0.2);color:var(--accent3)">Append: 64-bit big-endian representation of original bit length (${plain.length*8})</div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">Padded length: next multiple of 512 bits after ${plain.length*8+1}+64 = ${Math.ceil((plain.length*8+65)/512)*512} bits = ${Math.ceil((plain.length*8+65)/512)} blocks</div>`,
+    // 2 BLOCK
+    () => `
+      <div class="step-panel-title">Step 3 — 512-bit Message Block</div>
+      <div class="step-panel-desc">SHA-256 processes the padded message one 512-bit block at a time. Each block is split into 16 × 32-bit words (W0–W15). These 16 words are then extended to 64 words via the message schedule in the next step.</div>
+      <div style="font-family:var(--mono);font-size:0.7rem;margin:0.8rem 0">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
+          ${Array(16).fill(0).map((_,i)=>{
+            const w=asciiHex.slice(i*4,(i+1)*4).join('').padEnd(8,'0').toUpperCase();
+            return `<div style="padding:4px;background:rgba(0,0,0,0.4);border:1px solid var(--border);text-align:center">
+              <div style="font-size:0.58rem;color:var(--text-dim)">W${i}</div>
+              <div style="color:var(--accent);font-size:0.65rem">${w}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">16 words × 32 bits = 512 bits per block</div>`,
+    // 3 INIT H
+    () => `
+      <div class="step-panel-title">Step 4 — Initialize Hash Values (H0–H7)</div>
+      <div class="step-panel-desc">SHA-256 starts with 8 fixed 32-bit hash values H0–H7. These are derived from the fractional parts of the square roots of the first 8 prime numbers. They are the initial state of the hash computation.</div>
+      <div style="margin:0.8rem 0">
+        ${[['H0','6A09E667','√2'],['H1','BB67AE85','√3'],['H2','3C6EF372','√5'],['H3','A54FF53A','√7'],['H4','510E527F','√11'],['H5','9B05688C','√13'],['H6','1F83D9AB','√17'],['H7','5BE0CD19','√19']].map(([n,v,s])=>`
+          <div style="display:flex;align-items:center;gap:8px;padding:4px 8px;background:rgba(0,0,0,0.3);border-bottom:1px solid rgba(26,45,69,0.5);font-family:var(--mono);font-size:0.7rem">
+            <span style="color:var(--accent3);min-width:24px">${n}</span>
+            <span style="color:var(--accent);flex:1">0x${v}</span>
+            <span style="color:var(--text-dim)">frac(${s}) × 2³²</span>
+          </div>`).join('')}
+      </div>`,
+    // 4 SCHEDULE
+    () => `
+      <div class="step-panel-title">Step 5 — Message Schedule (W0–W63)</div>
+      <div class="step-panel-desc">The 16 input words (W0–W15) are expanded into 64 words using the recurrence: W[i] = σ1(W[i-2]) + W[i-7] + σ0(W[i-15]) + W[i-16], where σ0 and σ1 are bitwise rotation/shift functions. This ensures every output bit depends on many input bits.</div>
+      <div style="font-family:var(--mono);font-size:0.68rem;margin:0.8rem 0;padding:0.8rem;background:rgba(0,0,0,0.4);border:1px solid var(--border2)">
+        <div style="color:var(--accent4);margin-bottom:6px">Message Schedule Recurrence:</div>
+        <div style="color:var(--text)">For i = 16 to 63:</div>
+        <div style="color:var(--accent);margin-left:1rem">σ0 = ROTR(W[i-15], 7) XOR ROTR(W[i-15], 18) XOR SHR(W[i-15], 3)</div>
+        <div style="color:var(--accent2);margin-left:1rem">σ1 = ROTR(W[i-2], 17) XOR ROTR(W[i-2], 19) XOR SHR(W[i-2], 10)</div>
+        <div style="color:var(--accent3);margin-left:1rem">W[i] = σ1 + W[i-7] + σ0 + W[i-16]  (mod 2³²)</div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">ROTR = right rotation, SHR = right shift. All operations are mod 2³²</div>`,
+    // 5 64 ROUNDS
+    () => `
+      <div class="step-panel-title">Step 6 — 64 Compression Rounds</div>
+      <div class="step-panel-desc">The core of SHA-256 is 64 rounds of compression. Each round uses one W[i] word and one K[i] constant (derived from cube roots of first 64 primes). The 8 working variables (a–h) are updated each round using bitwise operations.</div>
+      <div style="font-family:var(--mono);font-size:0.68rem;margin:0.8rem 0;padding:0.8rem;background:rgba(0,0,0,0.4);border:1px solid var(--border2)">
+        <div style="color:var(--accent);margin-bottom:6px">Per-round operations (×64):</div>
+        <div style="color:var(--text-dim)">Σ1(e) = ROTR(e,6) XOR ROTR(e,11) XOR ROTR(e,25)</div>
+        <div style="color:var(--text-dim)">Ch(e,f,g) = (e AND f) XOR (NOT e AND g)</div>
+        <div style="color:var(--accent2)">T1 = h + Σ1(e) + Ch(e,f,g) + K[i] + W[i]</div>
+        <div style="color:var(--text-dim)">Σ0(a) = ROTR(a,2) XOR ROTR(a,13) XOR ROTR(a,22)</div>
+        <div style="color:var(--text-dim)">Maj(a,b,c) = (a AND b) XOR (a AND c) XOR (b AND c)</div>
+        <div style="color:var(--accent4)">T2 = Σ0(a) + Maj(a,b,c)</div>
+        <div style="color:var(--accent);margin-top:4px">Update: h=g, g=f, f=e, e=d+T1, d=c, c=b, b=a, a=T1+T2</div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">Each bit of the final hash depends on every input bit — this is the avalanche effect.</div>`,
+    // 6 OUTPUT
+    () => `
+      <div class="step-panel-title">Step 7 — Final Hash Output</div>
+      <div class="step-panel-desc">After all rounds, the 8 working variables are added to the original H0–H7 values (mod 2³²). The final 256-bit hash is the concatenation of H0–H7. This is stored in MongoDB as the integrity token. Any modification to the input — even one bit — completely changes the output (avalanche effect).</div>
+      <div style="margin:0.8rem 0">
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:0.6rem">
+          ${hashParts.map((p,i)=>`<div style="padding:4px 8px;background:rgba(57,255,20,0.08);border:1px solid rgba(57,255,20,0.25);font-family:var(--mono);font-size:0.68rem;color:var(--accent3)"><span style="font-size:0.58rem;color:var(--text-dim);display:block">H${i}</span>${p}</div>`).join('')}
+        </div>
+        <div class="viz-box hash-box"><div class="vb-label">Final SHA-256 Hash of "${plain}" (stored in MongoDB)</div><span style="font-size:0.65rem">${hash}</span></div>
+      </div>
+      <div style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">256 bits = 32 bytes = 64 hex characters. Collision resistance: 2¹²⁸ operations to find a collision.</div>`,
+  ];
+  panel.innerHTML = steps[shaCurrentStep]();
+}
+
+// ─────────────────────────────────────────
+// KEY DERIVATION LAB
+// ─────────────────────────────────────────
+function kdfDemo() {
+  const pass = document.getElementById('kdf_pass').value;
+  const saltHex = document.getElementById('kdf_salt').value;
+  const iters = parseInt(document.getElementById('kdf_iter_range').value);
+  try {
+    const salt = CryptoJS.enc.Hex.parse(saltHex);
+    const key = CryptoJS.PBKDF2(pass, salt, { keySize: PBKDF2_KEYSIZE, iterations: iters });
+    const rawHash = CryptoJS.SHA256(pass).toString();
+    document.getElementById('kdf_hex').textContent = key.toString(CryptoJS.enc.Hex);
+    document.getElementById('kdf_rawHash').textContent = rawHash;
+    document.getElementById('kdf_pass_display').textContent = pass;
+    document.getElementById('kdf_iters').textContent = iters.toLocaleString();
+    document.getElementById('kdf_output').textContent = key.toString(CryptoJS.enc.Hex).slice(0,32)+'...';
+  } catch {}
+}
+
+function kdfRandomSalt() {
+  const s = CryptoJS.lib.WordArray.random(8).toString();
+  document.getElementById('kdf_salt').value = s;
+  kdfDemo();
+}
+
+function buildSaltDemo() {
+  const pass = document.getElementById('kdf_pass').value || 'hello123';
+  const salts = Array(4).fill(0).map(()=>CryptoJS.lib.WordArray.random(8).toString());
+  const el = document.getElementById('saltDemoList');
+  el.innerHTML = salts.map((s,i) => {
+    const k = CryptoJS.PBKDF2(pass, CryptoJS.enc.Hex.parse(s), {keySize:PBKDF2_KEYSIZE,iterations:1000}).toString(CryptoJS.enc.Hex);
+    return `
+      <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px;font-family:var(--mono);font-size:0.68rem">
+        <span style="color:var(--text-dim)">User ${i+1}</span>
+        <div class="viz-box" style="padding:0.4rem 0.6rem"><div class="vb-label">Salt</div>${s}</div>
+        <div class="viz-box purple-box" style="padding:0.4rem 0.6rem"><div class="vb-label">Derived Key</div><span style="font-size:0.6rem">${k.slice(0,32)}...</span></div>
+      </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────
+// MESSAGING
+// ─────────────────────────────────────────
+function updateMsgViz() {
+  const body = document.getElementById('msgBody').value;
+  const key = document.getElementById('msgKey').value;
+  if (body && key) {
+    const cipher = encryptWithPBKDF2(body, key);
+    const hash = CryptoJS.SHA256(body).toString();
+    const saltHex = cipher.split('::')[0];
+    const { keyHex } = deriveKey(key, CryptoJS.enc.Hex.parse(saltHex));
+    document.getElementById('msgKeyPreview').textContent = keyHex.slice(0,24)+'... (256-bit)';
+    document.getElementById('msgCipherPreview').textContent = (cipher.split('::')[1]||cipher).slice(0,40)+'...';
+    document.getElementById('msgHashPreview').textContent = hash.slice(0,24)+'...';
+  } else {
+    document.getElementById('msgKeyPreview').textContent = '256-bit key';
+    document.getElementById('msgCipherPreview').textContent = 'ciphertext';
+    document.getElementById('msgHashPreview').textContent = 'integrity hash';
+  }
+}
+
+async function sendMessage() {
+  const to = document.getElementById('msgTo').value.trim();
+  const body = document.getElementById('msgBody').value.trim();
+  const key = document.getElementById('msgKey').value;
+  if (!to||!body||!key) return showAlert('msgAlert','Fill in all fields.','error');
+  setBtn('sendMsgBtn',true,'Encrypting...');
+  try {
+    const ciphertext = encryptWithPBKDF2(body, key);
+    const hash = CryptoJS.SHA256(body).toString();
+    await api('/messages/send',{method:'POST',body:{to,ciphertext,hash}});
+    logEvent('ok',`Message encrypted+sent to ${to} — PBKDF2+AES-256`);
+    showAlert('msgAlert',`Message sent to ${to}. Only ciphertext stored in MongoDB.`,'success');
+    document.getElementById('msgBody').value='';
+    document.getElementById('msgTo').value='';
+    document.getElementById('msgKey').value='';
+    updateMsgViz(); loadMessages(); loadStats();
+  } catch(e) {
+    showAlert('msgAlert',e.message,'error');
+    logEvent('fail',`Message send failed: ${e.message}`);
+  }
+  setBtn('sendMsgBtn',false,'Encrypt & Send →');
+}
+
+async function loadMessages() {
+  try {
+    const msgs = await api('/messages');
+    const el = document.getElementById('msgList');
+    if (!msgs.length) { el.innerHTML='<p style="font-family:var(--mono);font-size:0.72rem;color:var(--text-dim)">No messages.</p>'; return; }
+    el.innerHTML='<div class="msg-list">'+msgs.map(m=>`
+      <div class="msg-item" onclick="openDecrypt('${m._id}','${m.from}','${m.to}','${m.ciphertext.replace(/'/g,"\\'").replace(/"/g,"&quot;")}','${m.hash}','${fmtDate(m.createdAt)}')">
+        <div class="msg-meta">
+          <span class="msg-from">${m.from===currentUser?'→ '+m.to:'← '+m.from}</span>
+          <span class="msg-time">${fmtDate(m.createdAt)}</span>
+        </div>
+        <div class="msg-preview">[AES-256 ENCRYPTED] ${m.ciphertext.split('::')[1]?.substring(0,55)||m.ciphertext.substring(0,55)}...</div>
+      </div>`).join('')+'</div>';
+  } catch(e) { document.getElementById('msgList').innerHTML=`<p style="color:var(--danger);font-family:var(--mono);font-size:0.72rem">${e.message}</p>`; }
+}
+
+function openDecrypt(id,from,to,cipher,hash,time) {
+  document.getElementById('decryptContent').innerHTML=`
+    <div class="field"><label>From → To</label><input value="${from} → ${to}" readonly /></div>
+    <div class="field"><label>Sent</label><input value="${time}" readonly /></div>
+    <div class="viz-box cipher" style="margin-bottom:0.7rem"><div class="vb-label">AES-256 Ciphertext (as stored in MongoDB)</div><span style="font-size:0.62rem">${cipher}</span></div>
+    <div class="viz-box hash-box" style="margin-bottom:1rem"><div class="vb-label">SHA-256 Integrity Hash (as stored in MongoDB)</div><span style="font-size:0.62rem">${hash}</span></div>
+    <div class="field"><label>Shared Passphrase (PBKDF2 → AES key)</label><input id="decryptKey" placeholder="enter the shared passphrase" /></div>
+    <button class="btn btn-primary" onclick="doDecrypt('${cipher.replace(/'/g,"\\'")}','${hash}')" style="margin-bottom:1rem">Decrypt →</button>
+    <div id="decryptOut"></div>`;
+  document.getElementById('decryptModal').classList.add('open');
+}
+
+function doDecrypt(cipher, hash) {
+  const pass = document.getElementById('decryptKey').value;
+  const decrypted = decryptWithPBKDF2(cipher, pass);
+  const out = document.getElementById('decryptOut');
+  if (decrypted) {
+    const ok = CryptoJS.SHA256(decrypted).toString() === hash;
+    if (!ok) logEvent('warn',`Decryption succeeded but integrity hash MISMATCH — possible tampering`);
+    else logEvent('ok','Message decrypted successfully — integrity verified');
+    out.innerHTML=`
+      <div class="viz-box plain" style="margin-bottom:0.7rem"><div class="vb-label">Decrypted Plaintext</div>${decrypted}</div>
+      <div style="font-family:var(--mono);font-size:0.7rem;margin-bottom:0.5rem;color:var(--text-dim)">Re-computed hash: <span style="color:var(--accent3)">${CryptoJS.SHA256(decrypted).toString().slice(0,32)}...</span></div>
+      <div class="alert alert-${ok?'success':'error'}">Integrity: ${ok?'✓ PASSED — SHA-256 hashes match. Message is authentic.':'✗ FAILED — Hash mismatch. Possible tampering.'}</div>`;
+  } else {
+    logEvent('fail',`Failed decryption attempt — wrong passphrase`);
+    out.innerHTML=`<div class="viz-box danger-box"><div class="vb-label">Decryption Failed</div>Wrong passphrase — PBKDF2 derived a different key — AES decryption produced garbage.</div>`;
+  }
+}
+
+// ─────────────────────────────────────────
+// STORAGE
+// ─────────────────────────────────────────
+function handleFileSelect(e) {
+  selectedFile = e.target.files[0];
+  if (!selectedFile) return;
+  document.getElementById('filePreview').style.display='block';
+  document.getElementById('fileDrop').innerHTML=`<div style="font-size:1.5rem;margin-bottom:6px">📄</div>${selectedFile.name} (${fmt(selectedFile.size)})`;
+}
+
+async function uploadFile() {
+  const key=document.getElementById('fileKey').value;
+  if (!key||!selectedFile) return showAlert('storageAlert','Select a file and enter a passphrase.','error');
+  setBtn('uploadBtn',true,'Encrypting...');
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const content = e.target.result;
+      const ciphertext = encryptWithPBKDF2(content, key);
+      const hash = CryptoJS.SHA256(content).toString();
+      await api('/files/upload',{method:'POST',body:{filename:selectedFile.name,size:selectedFile.size,mimetype:selectedFile.type,ciphertext,hash}});
+      logEvent('ok',`File "${selectedFile.name}" encrypted (PBKDF2+AES-256) — hash: ${hash.slice(0,16)}...`);
+      showAlert('storageAlert',`"${selectedFile.name}" encrypted and stored. Hash: ${hash.slice(0,24)}...`,'success');
+      selectedFile=null;
+      document.getElementById('fileInput').value='';
+      document.getElementById('fileKey').value='';
+      document.getElementById('filePreview').style.display='none';
+      document.getElementById('fileDrop').innerHTML='<div style="font-size:1.5rem;margin-bottom:6px">⬒</div>Click to select file (or drag & drop)';
+      loadFiles(); loadStats();
+    } catch(e) { showAlert('storageAlert',e.message,'error'); logEvent('fail',`File upload failed: ${e.message}`); }
+    setBtn('uploadBtn',false,'Encrypt & Store →');
+  };
+  reader.readAsDataURL(selectedFile);
+}
+
+async function loadFiles() {
+  try {
+    const files = await api('/files');
+    const el = document.getElementById('fileList');
+    if (!files.length) { el.innerHTML='<p style="font-family:var(--mono);font-size:0.72rem;color:var(--text-dim)">No files stored.</p>'; return; }
+    el.innerHTML='<div class="file-list">'+files.map(f=>`
+      <div class="file-item">
+        <div style="font-size:1.2rem">📄</div>
+        <div class="file-info">
+          <div class="file-name">${f.filename}</div>
+          <div class="file-size">${fmt(f.size)} · ${fmtDate(f.createdAt)}</div>
+          <div style="font-family:var(--mono);font-size:0.62rem;color:var(--accent3);margin-top:2px">Hash: ${f.hash.substring(0,28)}...</div>
+        </div>
+        <div style="display:flex;gap:0.4rem">
+          <button class="btn btn-ghost btn-sm" onclick="copyHash('${f.hash}')">Copy Hash</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteFile('${f._id}')">Delete</button>
+        </div>
+      </div>`).join('')+'</div>';
+  } catch(e) { document.getElementById('fileList').innerHTML=`<p style="color:var(--danger);font-family:var(--mono);font-size:0.72rem">${e.message}</p>`; }
+}
+
+function copyHash(hash) {
+  navigator.clipboard.writeText(hash);
+  showAlert('storageAlert','Hash copied! Paste it in Integrity Check to verify this file.','info');
+}
+async function deleteFile(id) {
+  try { await api('/files/'+id,{method:'DELETE'}); logEvent('ok','File deleted'); loadFiles(); loadStats(); }
+  catch(e) { showAlert('storageAlert',e.message,'error'); }
+}
+
+// ─────────────────────────────────────────
+// INTEGRITY
+// ─────────────────────────────────────────
+function handleVerifySelect(e) {
+  verifyFile = e.target.files[0];
+  if (verifyFile) document.getElementById('verifyFileName').textContent=`Selected: ${verifyFile.name} (${fmt(verifyFile.size)})`;
+}
+
+async function verifyIntegrity() {
+  const expected = document.getElementById('expectedHash').value.trim();
+  if (!verifyFile||!expected) return showAlert('integrityAlert','Select a file and enter the expected hash.','error');
+  const reader = new FileReader();
+  reader.onload = async(e) => {
+    const computed = CryptoJS.SHA256(e.target.result).toString();
+    const passed = computed === expected;
+    if (passed) logEvent('ok',`Integrity PASS: "${verifyFile.name}" — hashes match`);
+    else logEvent('fail',`Integrity FAIL: "${verifyFile.name}" — hash mismatch (possible tampering)`);
+    document.getElementById('integrityResult').innerHTML=`
+      <div class="viz-box ${passed?'hash-box':'danger-box'}" style="margin-bottom:0.6rem"><div class="vb-label">Computed SHA-256</div><span style="font-size:0.62rem">${computed}</span></div>
+      <div class="viz-box ${passed?'hash-box':'danger-box'}" style="margin-bottom:0.8rem"><div class="vb-label">Expected SHA-256</div><span style="font-size:0.62rem">${expected}</span></div>
+      <div class="alert alert-${passed?'success':'error'}">${passed?'✓ INTEGRITY VERIFIED — Hashes match. File is authentic and untampered.':'✗ INTEGRITY FAILED — Hashes differ. File has been modified or corrupted.'}</div>`;
+    try {
+      await api('/integrity/check',{method:'POST',body:{filename:verifyFile.name,expectedHash:expected,computedHash:computed}});
+      loadIntegrityLog(); loadStats();
+    } catch {}
+  };
+  reader.readAsDataURL(verifyFile);
+}
+
+async function loadIntegrityLog() {
+  try {
+    const logs = await api('/integrity/log');
+    const el = document.getElementById('integrityLog');
+    if (!logs.length) { el.innerHTML='<p style="font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)">No checks yet.</p>'; return; }
+    el.innerHTML = logs.map(l=>`
+      <div style="display:flex;align-items:center;gap:0.6rem;padding:0.45rem 0.7rem;background:rgba(0,0,0,0.3);border:1px solid var(--border);margin-bottom:3px">
+        <span style="font-family:var(--mono);font-size:0.65rem;flex:1;color:var(--text)">${l.filename}</span>
+        <span style="font-family:var(--mono);font-size:0.6rem;color:var(--text-dim)">${fmtDate(l.checkedAt)}</span>
+        <span class="badge badge-${l.passed?'ok':'fail'}">${l.passed?'PASS':'FAIL'}</span>
+      </div>`).join('');
+  } catch {}
+}
+
+// ─────────────────────────────────────────
+// MISC
+// ─────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+const dropZone = document.getElementById('fileDrop');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop',e=>{
+  e.preventDefault();dropZone.classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f){selectedFile=f;document.getElementById('filePreview').style.display='block';dropZone.innerHTML=`<div style="font-size:1.5rem;margin-bottom:6px">📄</div>${f.name} (${fmt(f.size)})`;}
+});
+
+// Init crypto lab
+initAesSteps();
+initShaSteps();
+kdfDemo();
+buildSaltDemo();
+</script>
+</body>
+</html>
